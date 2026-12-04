@@ -1,39 +1,40 @@
 require("dotenv").config({ quiet: true });
 const { getRules, addRule, deleteRule } = require("./rulestore");
+const { FIELD_INFO, FIELDS } = require("./fields");
+const { parseRule } = require("./llm");
 
 const API = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const MAX_RULES = 5;
-const FIELDS = [
-  "liquidity_usd",
-  "volume_h1_usd",
-  "price_change_h1_pct",
-  "fdv_usd",
-  "age_minutes",
-  "buyers_h1",
-];
+const AI_LIMIT_PER_HOUR = 10;
+const pending = {}; // chatId -> { conditions, at }, waiting for /yes or /no
+const aiCalls = {}; // chatId -> timestamps of recent AI requests
 
 const HELP = [
   "TailPing watches new Solana pools and tells you why each alert fired.",
   "",
+  "Just type a rule in a sentence, for example:",
+  "alert me to new pools with over $5k liquidity and at least 10 buyers",
+  "I will show you what I understood. Send /yes to save it or /no to cancel.",
+  "",
   "Commands:",
   "/rules - list your rules",
-  "/add <conditions> - create a rule",
   "/delete <number> - remove a rule",
+  "/add <conditions> - create a rule without the AI",
   "/fields - list what you can filter on",
   "/help - show this message",
   "",
-  "Example:",
+  "Example of /add:",
   "/add liquidity_usd>=5000 age_minutes<=15 buyers_h1>=10",
   "",
-  "Plain-language rules are coming next.",
   "Data by Coingecko API. Not financial advice.",
 ].join("\n");
 
 // Send a message. Never log the URL: it contains the token.
 async function send(chatId, text) {
   const res = await fetch(`${API}/sendMessage`, {
+    signal: AbortSignal.timeout(15000),
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text }),
@@ -64,21 +65,17 @@ function describe(rule) {
 async function handle(msg) {
   const chatId = msg.chat.id;
   const text = (msg.text || "").trim();
-  console.log(`Message from chat ${chatId}: ${text}`);
+  console.log(`Message from chat ${chatId}: ${text.slice(0, 80)}`);
 
   const parts = text.split(/\s+/);
   const cmd = parts[0].toLowerCase().split("@")[0];
   const args = parts.slice(1);
 
-  if (cmd === "/start" || cmd === "/help") {
-    return send(chatId, HELP);
-  }
+  if (cmd === "/start" || cmd === "/help") return send(chatId, HELP);
 
   if (cmd === "/fields") {
-    return send(
-      chatId,
-      "Fields you can use:\n" + FIELDS.map((f) => "- " + f).join("\n"),
-    );
+    const lines = Object.entries(FIELD_INFO).map(([f, d]) => `- ${f}: ${d}`);
+    return send(chatId, "Fields you can use:\n" + lines.join("\n"));
   }
 
   if (cmd === "/rules") {
@@ -86,7 +83,7 @@ async function handle(msg) {
     if (rules.length === 0) {
       return send(
         chatId,
-        "You have no rules yet. Try:\n/add liquidity_usd>=5000 age_minutes<=15 buyers_h1>=10",
+        "You have no rules yet. Type one in a sentence, for example:\nalert me to new pools with over $5k liquidity and at least 10 buyers",
       );
     }
     return send(chatId, "Your rules:\n" + rules.map(describe).join("\n"));
@@ -128,9 +125,60 @@ async function handle(msg) {
     );
   }
 
+  if (cmd === "/yes") {
+    const p = pending[chatId];
+    if (!p || Date.now() - p.at > 10 * 60 * 1000) {
+      delete pending[chatId];
+      return send(chatId, "Nothing to save. Type a rule in a sentence first.");
+    }
+    if (getRules(chatId).length >= MAX_RULES) {
+      return send(
+        chatId,
+        `You already have ${MAX_RULES} rules. Remove one with /delete <number>.`,
+      );
+    }
+    delete pending[chatId];
+    const rule = addRule(chatId, p.conditions);
+    return send(chatId, "Saved. " + describe(rule));
+  }
+
+  if (cmd === "/no") {
+    delete pending[chatId];
+    return send(chatId, "Okay, cancelled.");
+  }
+
+  if (text.startsWith("/")) {
+    return send(
+      chatId,
+      "I don't know that command. Send /help to see what I can do.",
+    );
+  }
+  if (text.length === 0) return;
+
+  // A plain sentence: ask the AI to turn it into a rule, then ask you to confirm.
+  if (text.length > 300)
+    return send(chatId, "Please keep it under 300 characters.");
+  const now = Date.now();
+  aiCalls[chatId] = (aiCalls[chatId] || []).filter((t) => now - t < 3600000);
+  if (aiCalls[chatId].length >= AI_LIMIT_PER_HOUR) {
+    return send(
+      chatId,
+      "You've used the AI helper a lot this hour. Try again later, or use /add.",
+    );
+  }
+  aiCalls[chatId].push(now);
+
+  const result = await parseRule(text);
+  if (result.error)
+    return send(chatId, result.error + "\nYou can also use /add, see /help.");
+
+  pending[chatId] = { conditions: result.conditions, at: now };
+  const preview = result.conditions
+    .map((c) => `${c.field} ${c.op} ${c.value}`)
+    .join(" AND ");
   return send(
     chatId,
-    "I don't know that yet. Send /help to see what I can do.",
+    `I understood this rule:\n${preview}\n\nSend /yes to save it or /no to cancel.`,
   );
 }
 
@@ -140,7 +188,9 @@ async function poll() {
   console.log("Bot is listening. Press Ctrl+C to stop.");
   while (true) {
     try {
-      const res = await fetch(`${API}/getUpdates?timeout=30&offset=${offset}`);
+      const res = await fetch(`${API}/getUpdates?timeout=30&offset=${offset}`, {
+        signal: AbortSignal.timeout(45000),
+      });
       const data = await res.json();
       if (!data.ok) {
         console.log("getUpdates failed:", data.description);
