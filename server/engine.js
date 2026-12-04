@@ -1,18 +1,8 @@
 require("dotenv").config({ quiet: true });
+const { load } = require("./rulestore");
+const { send } = require("./bot");
 
-const MAX_ALERTS_PER_CYCLE = 3;
-
-// A rule is just data. Later, the LLM will turn a sentence into this shape.
-const rules = [
-  {
-    name: "Fresh pool with real traction",
-    conditions: [
-      { field: "liquidity_usd", op: ">=", value: 5000 },
-      { field: "age_minutes", op: "<=", value: 15 },
-      { field: "buyers_h1", op: ">=", value: 10 },
-    ],
-  },
-];
+const MAX_ALERTS_PER_CHAT_PER_CYCLE = 3;
 
 const URL =
   "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/new_pools?include=base_token,dex";
@@ -52,38 +42,34 @@ function evaluate(rule, metrics) {
   return { matched: true, reasons };
 }
 
-// Send a message to your Telegram chat. Never log the URL: it contains the token.
-async function sendTelegram(text) {
-  const res = await fetch(
-    `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: process.env.TELEGRAM_CHAT_ID,
-        text,
-      }),
-    },
-  );
-  if (!res.ok) console.log("Telegram failed:", res.status);
-}
-
 // Alert text is a template, no LLM involved.
 function buildAlert(pool, rule, reasons) {
+  const a = pool.attributes;
   return [
-    `TailPing alert: ${pool.attributes.name}`,
-    `Rule: ${rule.name}`,
+    `TailPing alert: ${a.name}`,
+    `Rule #${rule.id}`,
     "",
     ...reasons.map((r) => "- " + r),
     "",
+    `https://www.geckoterminal.com/solana/pools/${a.address}`,
     "Data by Coingecko API. Not financial advice.",
   ].join("\n");
 }
 
-const seen = new Set(); // don't alert twice for the same pool
+const seen = new Set(); // chat|rule|pool, so nobody is alerted twice
 
 async function check() {
   try {
+    const allRules = load(); // { chatId: [rules] }
+    const chatIds = Object.keys(allRules).filter(
+      (id) => allRules[id].length > 0,
+    );
+
+    if (chatIds.length === 0) {
+      console.log(`[${new Date().toISOString()}] no rules saved, skipping`);
+      return;
+    }
+
     const res = await fetch(URL, {
       headers: { "x-cg-pro-api-key": process.env.COINGECKO_API_KEY },
     });
@@ -92,33 +78,43 @@ async function check() {
       return;
     }
     const { data } = await res.json();
-    console.log(`[${new Date().toISOString()}] checked ${data.length} pools`);
+    console.log(
+      `[${new Date().toISOString()}] checked ${data.length} pools for ${chatIds.length} user(s)`,
+    );
 
-    let sent = 0;
+    const sent = {}; // alerts sent per chat this cycle
     for (const pool of data) {
-      for (const rule of rules) {
-        const key = pool.id + "|" + rule.name;
-        if (seen.has(key)) continue;
-        const { matched, reasons } = evaluate(rule, getMetrics(pool));
-        if (matched) {
+      const metrics = getMetrics(pool);
+      for (const chatId of chatIds) {
+        for (const rule of allRules[chatId]) {
+          const key = `${chatId}|${rule.id}|${pool.id}`;
+          if (seen.has(key)) continue;
+          const { matched, reasons } = evaluate(rule, metrics);
+          if (!matched) continue;
+
           seen.add(key);
           console.log(
-            `\nMATCH: ${pool.attributes.name} -> rule "${rule.name}"`,
+            `MATCH: ${pool.attributes.name} -> chat ${chatId}, rule #${rule.id}`,
           );
-          reasons.forEach((r) => console.log("  - " + r));
-          if (sent < MAX_ALERTS_PER_CYCLE) {
-            sent++;
-            await sendTelegram(buildAlert(pool, rule, reasons));
+          sent[chatId] = sent[chatId] || 0;
+          if (sent[chatId] < MAX_ALERTS_PER_CHAT_PER_CYCLE) {
+            sent[chatId]++;
+            await send(chatId, buildAlert(pool, rule, reasons));
           } else {
-            console.log("  (alert cap reached, not sent to Telegram)");
+            console.log("  (alert cap reached for this chat, not sent)");
           }
         }
       }
     }
+    if (seen.size > 50000) seen.clear(); // keep memory small
   } catch (err) {
     console.log("Check failed:", err.message);
   }
 }
 
-check();
-setInterval(check, 60 * 1000); // every 60 seconds
+function startEngine() {
+  check();
+  setInterval(check, 60 * 1000); // every 60 seconds
+}
+
+module.exports = { startEngine };

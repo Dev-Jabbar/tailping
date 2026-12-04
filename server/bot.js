@@ -158,4 +158,7 @@ async function poll() {
   }
 }
 
-poll();
+module.exports = { poll, send };
+
+// Still lets you run the bot alone with: node bot.js
+if (require.main === module) poll();
