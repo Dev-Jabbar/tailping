@@ -3,6 +3,7 @@ const { getRules, addRule, deleteRule } = require("./rulestore");
 const { FIELD_INFO, FIELDS } = require("./fields");
 const { parseRule } = require("./llm");
 
+const { fetchPools, getMetrics, evaluate } = require("./pools");
 const API = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -60,6 +61,43 @@ function parseCondition(token) {
 function describe(rule) {
   const parts = rule.conditions.map((c) => `${c.field} ${c.op} ${c.value}`);
   return `#${rule.id}: ${parts.join(" AND ")}`;
+}
+
+// Check a rule against the newest pools right now, so you know how noisy it is.
+async function testRule(conditions) {
+  try {
+    const pools = await fetchPools();
+    const rule = { conditions };
+    const ages = pools
+      .map((p) => getMetrics(p).age_minutes)
+      .filter(Number.isFinite);
+    const span = ages.length ? Math.round(Math.max(...ages)) : 0;
+    const hits = pools.filter((p) => evaluate(rule, getMetrics(p)).matched);
+    const head = `Test on live data: it matches ${hits.length} of the ${pools.length} newest pools (the last ~${span} minutes).`;
+    if (hits.length === 0) {
+      return (
+        head + "\nThat may be too strict, so you might get very few alerts."
+      );
+    }
+    const names = hits
+      .slice(0, 3)
+      .map((p) => p.attributes.name)
+      .join(", ");
+    const tail =
+      hits.length >= pools.length / 2
+        ? "\nThat is a lot. You may get many alerts, so consider tightening it."
+        : "";
+    return (
+      head +
+      "\nExamples: " +
+      names +
+      tail +
+      "\nThis is a small sample, a rough guide only."
+    );
+  } catch (err) {
+    console.log("Rule test failed:", err.message);
+    return "(I couldn't test it on live pools right now.)";
+  }
 }
 
 async function handle(msg) {
@@ -176,9 +214,10 @@ async function handle(msg) {
   const preview = result.conditions
     .map((c) => `${c.field} ${c.op} ${c.value}`)
     .join(" AND ");
+  const test = await testRule(result.conditions);
   return send(
     chatId,
-    `I understood this rule:\n${preview}\n\nSend /yes to save it or /no to cancel.`,
+    `I understood this rule:\n${preview}\n\n${test}\n\nSend /yes to save it or /no to cancel.`,
   );
 }
 
