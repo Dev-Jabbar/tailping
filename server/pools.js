@@ -53,4 +53,37 @@ function evaluate(rule, metrics) {
   return { matched: true, reasons };
 }
 
-module.exports = { fetchPools, getMetrics, evaluate };
+
+function median(values) {
+  const sorted = [...values].sort((x, y) => x - y);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+const CONTEXT_FIELDS = [
+  ["liquidity_usd", "Liquidity", "$"],
+  ["volume_h1_usd", "1h volume", "$"],
+  ["buyers_h1", "1h buyers", ""],
+];
+
+function formatNumber(n, prefix) {
+  return prefix + Math.round(n).toLocaleString("en-US");
+}
+
+function getContext(metrics, allMetrics) {
+  const lines = [];
+  for (const [field, label, prefix] of CONTEXT_FIELDS) {
+    const actual = metrics[field];
+    if (!Number.isFinite(actual)) continue;
+    const values = allMetrics.map((m) => m[field]).filter(Number.isFinite);
+    if (values.length < 5) continue;
+    const below = values.filter((v) => v < actual).length;
+    const med = formatNumber(median(values), prefix);
+    lines.push(
+      `${label}: ${formatNumber(actual, prefix)} vs median ${med} (higher than ${below} of ${values.length})`,
+    );
+  }
+  return lines;
+}
+
+module.exports = { fetchPools, getMetrics, evaluate, getContext };

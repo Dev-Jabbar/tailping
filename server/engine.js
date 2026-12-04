@@ -1,18 +1,19 @@
 require("dotenv").config({ quiet: true });
 const { load } = require("./rulestore");
 const { send } = require("./bot");
-const { fetchPools, getMetrics, evaluate } = require("./pools");
+const { fetchPools, getMetrics, evaluate, getContext } = require("./pools");
 
 const MAX_ALERTS_PER_CHAT_PER_CYCLE = 3;
 
 // Alert text is a template, no LLM involved.
-function buildAlert(pool, rule, reasons) {
+function buildAlert(pool, rule, reasons, context) {
   const a = pool.attributes;
   return [
     `TailPing alert: ${a.name}`,
     `Rule #${rule.id}`,
     "",
     ...reasons.map((r) => "- " + r),
+    ...(context.length ? ["", "Context (vs the 20 newest pools):", ...context.map((c) => "- " + c)] : []),
     "",
     `https://www.geckoterminal.com/solana/pools/${a.address}`,
     "Data by Coingecko API. Not financial advice.",
@@ -38,9 +39,10 @@ async function check() {
       `[${new Date().toISOString()}] checked ${data.length} pools for ${chatIds.length} user(s)`,
     );
 
+    const allMetrics = data.map(getMetrics);
     const sent = {}; // alerts sent per chat this cycle
     for (const pool of data) {
-      const metrics = getMetrics(pool);
+      const metrics = allMetrics[data.indexOf(pool)];
       for (const chatId of chatIds) {
         for (const rule of allRules[chatId]) {
           const key = `${chatId}|${rule.id}|${pool.id}`;
@@ -55,7 +57,7 @@ async function check() {
           sent[chatId] = sent[chatId] || 0;
           if (sent[chatId] < MAX_ALERTS_PER_CHAT_PER_CYCLE) {
             sent[chatId]++;
-            await send(chatId, buildAlert(pool, rule, reasons));
+            await send(chatId, buildAlert(pool, rule, reasons, getContext(metrics, allMetrics)));
           } else {
             console.log("  (alert cap reached for this chat, not sent)");
           }
