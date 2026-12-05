@@ -103,7 +103,7 @@ function describe(c, actual) {
   let unit = "";
   if (c.field === "age_minutes") unit = " min";
   if (c.field === "price_change_h1_pct") unit = "%";
-  const fmt = (n) => prefix + (Math.round(n * 100) / 100).toLocaleString("en-US") + unit;
+  const fmt = (n) => prefix + (prefix === "$" ? Math.round(n) : Math.round(n * 100) / 100).toLocaleString("en-US") + unit;
   return `${name}: ${fmt(actual)} (your rule: ${WORDS[c.op]} ${fmt(c.value)})`;
 }
 
