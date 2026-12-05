@@ -47,7 +47,7 @@ function evaluate(rule, metrics) {
       return { matched: false, reasons: [] };
     }
     reasons.push(
-      `${c.field} = ${Math.round(actual * 100) / 100} (${c.op} ${c.value})`,
+      describe(c, actual),
     );
   }
   return { matched: true, reasons };
@@ -80,10 +80,42 @@ function getContext(metrics, allMetrics) {
     const below = values.filter((v) => v < actual).length;
     const med = formatNumber(median(values), prefix);
     lines.push(
-      `${label}: ${formatNumber(actual, prefix)} vs median ${med} (higher than ${below} of ${values.length})`,
+      `${label}: ${formatNumber(actual, prefix)} vs median ${med} (more than ${below} of the ${values.length} pools)`,
     );
   }
   return lines;
 }
 
-module.exports = { fetchPools, getMetrics, evaluate, getContext };
+module.exports = { fetchPools, getMetrics, evaluate, getContext, describeRule };
+
+const LABELS = {
+  liquidity_usd: ["Liquidity", "$"],
+  volume_h1_usd: ["Volume in the last hour", "$"],
+  price_change_h1_pct: ["Price change in the last hour", ""],
+  fdv_usd: ["Fully diluted value", "$"],
+  age_minutes: ["Pool age", ""],
+  buyers_h1: ["Buyers in the last hour", ""],
+};
+const WORDS = { ">": "more than", ">=": "at least", "<": "less than", "<=": "at most" };
+
+function describe(c, actual) {
+  const [name, prefix] = LABELS[c.field] || [c.field, ""];
+  let unit = "";
+  if (c.field === "age_minutes") unit = " min";
+  if (c.field === "price_change_h1_pct") unit = "%";
+  const fmt = (n) => prefix + (Math.round(n * 100) / 100).toLocaleString("en-US") + unit;
+  return `${name}: ${fmt(actual)} (your rule: ${WORDS[c.op]} ${fmt(c.value)})`;
+}
+
+function describeRule(rule) {
+  return rule.conditions
+    .map((c) => {
+      const [name, prefix] = LABELS[c.field] || [c.field, ""];
+      let unit = "";
+      if (c.field === "age_minutes") unit = " min";
+      if (c.field === "price_change_h1_pct") unit = "%";
+      const n = (Math.round(c.value * 100) / 100).toLocaleString("en-US");
+      return `- ${name}: ${WORDS[c.op]} ${prefix}${n}${unit}`;
+    })
+    .join("\n");
+}

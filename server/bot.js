@@ -3,7 +3,7 @@ const { getRules, addRule, deleteRule } = require("./rulestore");
 const { FIELD_INFO, FIELDS } = require("./fields");
 const { parseRule } = require("./llm");
 
-const { fetchPools, getMetrics, evaluate } = require("./pools");
+const { fetchPools, getMetrics, evaluate, describeRule } = require("./pools");
 const API = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -59,8 +59,8 @@ function parseCondition(token) {
 }
 
 function describe(rule) {
-  const parts = rule.conditions.map((c) => `${c.field} ${c.op} ${c.value}`);
-  return `#${rule.id}: ${parts.join(" AND ")}`;
+  const lines = describeRule(rule);
+  return `#${rule.id}:\n${lines}`;
 }
 
 // Check a rule against the newest pools right now, so you know how noisy it is.
@@ -211,9 +211,7 @@ async function handle(msg) {
     return send(chatId, result.error + "\nYou can also use /add, see /help.");
 
   pending[chatId] = { conditions: result.conditions, at: now };
-  const preview = result.conditions
-    .map((c) => `${c.field} ${c.op} ${c.value}`)
-    .join(" AND ");
+  const preview = describeRule({ conditions: result.conditions });
   const test = await testRule(result.conditions);
   return send(
     chatId,
