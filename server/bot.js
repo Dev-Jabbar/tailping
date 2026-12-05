@@ -261,3 +261,5 @@ function suggestText(conditions, pools, hits) {
 }
 
 const WELCOME = "Hi, I'm TailPing.\n\nI watch new Solana pools and stablecoin prices, and ping you when your rule matches, with the numbers behind it.\n\nTo start, type a rule in your own words, for example:\nalert me to new pools with over $5k liquidity and at least 10 buyers\n\nI will test it on live data before you save it. Send /help for all commands.\n\nData by Coingecko API. Not financial advice.";
+
+const WELCOME = "Hi, I'm TailPing.\n\nI watch new Solana pools and stablecoin prices, and ping you when your rule matches, with the numbers behind it.\n\nTo start, type a rule in your own words, for example:\nalert me to new pools with over $5k liquidity and at least 10 buyers\n\nI will test it on live data before you save it. Send /help for all commands.\n\nData by Coingecko API. Not financial advice.";
