@@ -1,0 +1,9 @@
+{
+  "name": "tailping",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "postinstall": "npm --prefix server install",
+    "start": "node server/app.js"
+  }
+}
