@@ -54,39 +54,11 @@ function evaluate(rule, metrics) {
 }
 
 
-function median(values) {
-  const sorted = [...values].sort((x, y) => x - y);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
 
-const CONTEXT_FIELDS = [
-  ["liquidity_usd", "Liquidity", "$"],
-  ["volume_h1_usd", "1h volume", "$"],
-  ["buyers_h1", "1h buyers", ""],
-];
 
-function formatNumber(n, prefix) {
-  return prefix + Math.round(n).toLocaleString("en-US");
-}
 
-function getContextOld(metrics, allMetrics) {
-  const lines = [];
-  for (const [field, label, prefix] of CONTEXT_FIELDS) {
-    const actual = metrics[field];
-    if (!Number.isFinite(actual)) continue;
-    const values = allMetrics.map((m) => m[field]).filter(Number.isFinite);
-    if (values.length < 5) continue;
-    const below = values.filter((v) => v < actual).length;
-    const med = formatNumber(median(values), prefix);
-    lines.push(
-      `${label}: ${formatNumber(actual, prefix)} vs median ${med} (more than ${below} of the ${values.length} pools)`,
-    );
-  }
-  return lines;
-}
 
-module.exports = { fetchPools, getMetrics, evaluate, getContext, describeRule, suggestStricter };
+module.exports = { fetchPools, getMetrics, evaluate, describeRule, suggestStricter };
 
 const LABELS = {
   liquidity_usd: ["Liquidity right now", "$"],
@@ -120,20 +92,6 @@ function describeRule(rule) {
     .join("\n");
 }
 
-function getContext(metrics, allMetrics) {
-  return [];
-  const parts = [];
-  for (const [field, word] of [["liquidity_usd", "liquidity"], ["buyers_h1", "buyer count"]]) {
-    const actual = metrics[field];
-    if (!Number.isFinite(actual)) continue;
-    const values = allMetrics.map((m) => m[field]).filter(Number.isFinite);
-    if (values.length < 5) continue;
-    const below = values.filter((v) => v < actual).length;
-    parts.push(`its ${word} beats ${below} of them`);
-  }
-  if (parts.length === 0) return [];
-  return [`Compared with the ${allMetrics.length} newest pools, ${parts.join(" and ")}.`];
-}
 
 function niceRound(n, up) {
   if (Math.abs(n) < 10) return up ? Math.ceil(n) : Math.floor(n);

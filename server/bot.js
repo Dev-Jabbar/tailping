@@ -14,10 +14,11 @@ const pending = {}; // chatId -> { conditions, at }, waiting for /yes or /no
 const aiCalls = {}; // chatId -> timestamps of recent AI requests
 
 const HELP = [
-  "TailPing watches new Solana pools and tells you why each alert fired.",
+  "TailPing watches new Solana pools and stablecoin prices, and tells you why each alert fired.",
   "",
   "Just type a rule in a sentence, for example:",
   "alert me to new pools with over $5k liquidity and at least 10 buyers",
+  "or for stablecoins: alert me if Tether drops below 0.9995",
   "I will show you what I understood. Send /yes to save it or /no to cancel.",
   "",
   "Commands:",
@@ -111,8 +112,8 @@ async function handle(msg) {
   if (cmd === "/start" || cmd === "/help") return send(chatId, HELP);
 
   if (cmd === "/fields") {
-    const lines = ["- Liquidity right now: the money in the pool, in US dollars", "- Trading volume in the last hour, in US dollars", "- Price change in the last hour, in percent (-20 means down 20%)", "- Fully diluted value of the coin, in US dollars", "- Pool age, in minutes", "- Buyers in the last hour: how many different people bought"];
-    return send(chatId, "You can ask about:\n" + lines.join("\n") + "\n\nPut them in a sentence, for example: alert me when a new pool has over $5,000 liquidity and at least 10 buyers.");
+    const lines = ["- Liquidity right now: the money in the pool, in US dollars", "- Trading volume in the last hour, in US dollars", "- Price change in the last hour, in percent (-20 means down 20%)", "- Fully diluted value of the coin, in US dollars", "- Pool age, in minutes", "- Buyers in the last hour: how many different people bought", "- Tether (USDT) price in US dollars", "- USD Coin (USDC) price in US dollars"];
+    return send(chatId, "You can ask about:\n" + lines.join("\n") + "\n\nPut them in a sentence, for example: alert me when a new pool has over $5,000 liquidity and at least 10 buyers. Stablecoin prices are a separate kind of rule, for example: alert me if Tether drops below 0.9995.");
   }
 
   if (cmd === "/rules") {
