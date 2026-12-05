@@ -2,6 +2,7 @@ require("dotenv").config({ quiet: true });
 const { getRules, addRule, deleteRule } = require("./rulestore");
 const { FIELD_INFO, FIELDS } = require("./fields");
 const { parseRule } = require("./llm");
+const { isStableRule, describeStableRule, stableTest } = require("./stable");
 
 const { fetchPools, getMetrics, evaluate, describeRule, suggestStricter } = require("./pools");
 const API = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
@@ -56,7 +57,7 @@ function parseCondition(token) {
 }
 
 function describe(rule) {
-  const lines = describeRule(rule);
+  const lines = isStableRule(rule) ? describeStableRule(rule) : describeRule(rule);
   return `#${rule.id}:\n${lines}`;
 }
 
@@ -209,8 +210,9 @@ async function handle(msg) {
     return send(chatId, result.error + "\nSend /help to see how this works.");
 
   pending[chatId] = { conditions: result.conditions, at: now };
-  const preview = describeRule({ conditions: result.conditions });
-  const test = await testRule(result.conditions);
+  const stable = isStableRule({ conditions: result.conditions });
+  const preview = stable ? describeStableRule({ conditions: result.conditions }) : describeRule({ conditions: result.conditions });
+  const test = stable ? await stableTest(result.conditions) : await testRule(result.conditions);
   return send(
     chatId,
     `I understood this rule:\n${preview}\n\n${test}\n\nSend /yes to save it or /no to cancel.`,

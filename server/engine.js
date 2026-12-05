@@ -2,6 +2,7 @@ require("dotenv").config({ quiet: true });
 const { load } = require("./rulestore");
 const { send } = require("./bot");
 const { fetchPools, getMetrics, evaluate, getContext } = require("./pools");
+const { isStableRule, checkStable } = require("./stable");
 
 const MAX_ALERTS_PER_CHAT_PER_CYCLE = 3;
 
@@ -45,6 +46,7 @@ async function check() {
       const metrics = allMetrics[data.indexOf(pool)];
       for (const chatId of chatIds) {
         for (const rule of allRules[chatId]) {
+          if (isStableRule(rule)) continue;
           const key = `${chatId}|${rule.id}|${pool.id}`;
           if (seen.has(key)) continue;
           const { matched, reasons } = evaluate(rule, metrics);
@@ -73,6 +75,8 @@ async function check() {
 function startEngine() {
   check();
   setInterval(check, 60 * 1000); // every 60 seconds
+  checkStable(load, send);
+  setInterval(() => checkStable(load, send), 60 * 1000);
 }
 
 module.exports = { startEngine };
