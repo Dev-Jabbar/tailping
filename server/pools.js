@@ -70,7 +70,7 @@ function formatNumber(n, prefix) {
   return prefix + Math.round(n).toLocaleString("en-US");
 }
 
-function getContext(metrics, allMetrics) {
+function getContextOld(metrics, allMetrics) {
   const lines = [];
   for (const [field, label, prefix] of CONTEXT_FIELDS) {
     const actual = metrics[field];
@@ -89,7 +89,7 @@ function getContext(metrics, allMetrics) {
 module.exports = { fetchPools, getMetrics, evaluate, getContext, describeRule };
 
 const LABELS = {
-  liquidity_usd: ["Liquidity", "$"],
+  liquidity_usd: ["Liquidity right now", "$"],
   volume_h1_usd: ["Volume in the last hour", "$"],
   price_change_h1_pct: ["Price change in the last hour", ""],
   fdv_usd: ["Fully diluted value", "$"],
@@ -118,4 +118,19 @@ function describeRule(rule) {
       return `- ${name}: ${WORDS[c.op]} ${prefix}${n}${unit}`;
     })
     .join("\n");
+}
+
+function getContext(metrics, allMetrics) {
+  return [];
+  const parts = [];
+  for (const [field, word] of [["liquidity_usd", "liquidity"], ["buyers_h1", "buyer count"]]) {
+    const actual = metrics[field];
+    if (!Number.isFinite(actual)) continue;
+    const values = allMetrics.map((m) => m[field]).filter(Number.isFinite);
+    if (values.length < 5) continue;
+    const below = values.filter((v) => v < actual).length;
+    parts.push(`its ${word} beats ${below} of them`);
+  }
+  if (parts.length === 0) return [];
+  return [`Compared with the ${allMetrics.length} newest pools, ${parts.join(" and ")}.`];
 }

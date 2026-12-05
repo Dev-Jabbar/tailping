@@ -13,7 +13,7 @@ function buildAlert(pool, rule, reasons, context) {
     `Rule #${rule.id}`,
     "",
     ...reasons.map((r) => "- " + r),
-    ...(context.length ? ["", "Context (vs the 20 newest pools):", ...context.map((c) => "- " + c)] : []),
+    ...(context.length ? ["", ...context] : []),
     "",
     `https://www.geckoterminal.com/solana/pools/${a.address}`,
     "Data by Coingecko API. Not financial advice.",
