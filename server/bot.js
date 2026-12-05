@@ -22,12 +22,9 @@ const HELP = [
   "Commands:",
   "/rules - list your rules",
   "/delete <number> - remove a rule",
-  "/add <conditions> - create a rule without the AI",
+  "/add <conditions> - advanced: write a rule in code form (see /fields)",
   "/fields - list what you can filter on",
   "/help - show this message",
-  "",
-  "Example of /add:",
-  "/add liquidity_usd>=5000 age_minutes<=15 buyers_h1>=10",
   "",
   "Data by Coingecko API. Not financial advice.",
 ].join("\n");
@@ -113,8 +110,8 @@ async function handle(msg) {
   if (cmd === "/start" || cmd === "/help") return send(chatId, HELP);
 
   if (cmd === "/fields") {
-    const lines = Object.entries(FIELD_INFO).map(([f, d]) => `- ${f}: ${d}`);
-    return send(chatId, "Fields you can use:\n" + lines.join("\n"));
+    const lines = ["- Liquidity right now: the money in the pool, in US dollars", "- Trading volume in the last hour, in US dollars", "- Price change in the last hour, in percent (-20 means down 20%)", "- Fully diluted value of the coin, in US dollars", "- Pool age, in minutes", "- Buyers in the last hour: how many different people bought"];
+    return send(chatId, "You can ask about:\n" + lines.join("\n") + "\n\nPut them in a sentence, for example: alert me when a new pool has over $5,000 liquidity and at least 10 buyers.");
   }
 
   if (cmd === "/rules") {
@@ -132,7 +129,7 @@ async function handle(msg) {
     if (args.length === 0) {
       return send(
         chatId,
-        "Add at least one condition, for example:\n/add liquidity_usd>=5000 age_minutes<=15",
+        "Just tell me the rule in your own words, no command needed.\nExample: alert me when a new pool has over $5,000 liquidity and at least 10 buyers.",
       );
     }
     if (args.length > 6)
@@ -209,7 +206,7 @@ async function handle(msg) {
 
   const result = await parseRule(text);
   if (result.error)
-    return send(chatId, result.error + "\nYou can also use /add, see /help.");
+    return send(chatId, result.error + "\nSend /help to see how this works.");
 
   pending[chatId] = { conditions: result.conditions, at: now };
   const preview = describeRule({ conditions: result.conditions });

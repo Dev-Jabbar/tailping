@@ -113,7 +113,7 @@ async function parseRule(sentence) {
   }
 
   if (parsed && parsed.error)
-    return { error: String(parsed.error).slice(0, 200) };
+    return { error: "I could not turn that into an alert rule. Tell me what you want to be alerted about, in your own words. Example: alert me when a new pool has over $5,000 liquidity and at least 10 buyers." };
   return validate(parsed && parsed.conditions);
 }
 
