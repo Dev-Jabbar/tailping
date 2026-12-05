@@ -3,7 +3,7 @@ const { getRules, addRule, deleteRule } = require("./rulestore");
 const { FIELD_INFO, FIELDS } = require("./fields");
 const { parseRule } = require("./llm");
 
-const { fetchPools, getMetrics, evaluate, describeRule } = require("./pools");
+const { fetchPools, getMetrics, evaluate, describeRule, suggestStricter } = require("./pools");
 const API = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -92,6 +92,7 @@ async function testRule(conditions) {
       "\nExamples: " +
       names +
       tail +
+      suggestText(conditions, pools, hits) +
       "\nThis is a small sample, a rough guide only."
     );
   } catch (err) {
@@ -249,3 +250,10 @@ module.exports = { poll, send };
 
 // Still lets you run the bot alone with: node bot.js
 if (require.main === module) poll();
+
+function suggestText(conditions, pools, hits) {
+  if (hits.length < pools.length / 2) return "";
+  const s = suggestStricter(conditions, pools);
+  if (!s) return "";
+  return `\nA stricter version would match about ${s.count}:\n${describeRule({ conditions: s.conditions })}\nTo try it, send /no, then describe that rule.`;
+}

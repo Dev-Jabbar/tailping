@@ -86,7 +86,7 @@ function getContextOld(metrics, allMetrics) {
   return lines;
 }
 
-module.exports = { fetchPools, getMetrics, evaluate, getContext, describeRule };
+module.exports = { fetchPools, getMetrics, evaluate, getContext, describeRule, suggestStricter };
 
 const LABELS = {
   liquidity_usd: ["Liquidity right now", "$"],
@@ -133,4 +133,32 @@ function getContext(metrics, allMetrics) {
   }
   if (parts.length === 0) return [];
   return [`Compared with the ${allMetrics.length} newest pools, ${parts.join(" and ")}.`];
+}
+
+function niceRound(n, up) {
+  if (Math.abs(n) < 10) return up ? Math.ceil(n) : Math.floor(n);
+  const step = Math.pow(10, Math.floor(Math.log10(Math.abs(n))) - 1);
+  return (up ? Math.ceil(n / step) : Math.floor(n / step)) * step;
+}
+
+function suggestStricter(conditions, pools) {
+  const run = (conds) =>
+    pools.filter((p) => evaluate({ conditions: conds }, getMetrics(p)).matched);
+  const hits = run(conditions);
+  if (hits.length < 6) return null;
+  for (let i = 0; i < conditions.length; i++) {
+    const c = conditions[i];
+    const lower = c.op === ">" || c.op === ">=";
+    const vals = hits
+      .map((p) => getMetrics(p)[c.field])
+      .filter(Number.isFinite)
+      .sort((x, y) => (lower ? y - x : x - y));
+    if (vals.length < 6) continue;
+    const value = niceRound(vals[2], !lower);
+    if (lower ? value <= c.value : value >= c.value) continue;
+    const next = conditions.map((x, j) => (j === i ? { ...x, value } : x));
+    const count = run(next).length;
+    if (count >= 1 && count <= 6) return { conditions: next, count };
+  }
+  return null;
 }
