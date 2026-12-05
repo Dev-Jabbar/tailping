@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const FILE = path.join(__dirname, "rules.json");
+const FILE = process.env.RULES_FILE || path.join(__dirname, "rules.json");
 
 function load() {
   try {
@@ -12,6 +12,7 @@ function load() {
 }
 
 function save(data) {
+  fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
 }
 
