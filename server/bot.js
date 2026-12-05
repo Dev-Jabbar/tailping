@@ -109,7 +109,8 @@ async function handle(msg) {
   const cmd = parts[0].toLowerCase().split("@")[0];
   const args = parts.slice(1);
 
-  if (cmd === "/start" || cmd === "/help") return send(chatId, HELP);
+  if (cmd === "/start") return send(chatId, WELCOME);
+  if (cmd === "/help") return send(chatId, HELP);
 
   if (cmd === "/fields") {
     const lines = ["- Liquidity right now: the money in the pool, in US dollars", "- Trading volume in the last hour, in US dollars", "- Price change in the last hour, in percent (-20 means down 20%)", "- Fully diluted value of the coin, in US dollars", "- Pool age, in minutes", "- Buyers in the last hour: how many different people bought", "- Tether (USDT) price in US dollars", "- USD Coin (USDC) price in US dollars"];
@@ -258,3 +259,5 @@ function suggestText(conditions, pools, hits) {
   if (!s) return "";
   return `\nA stricter version would match about ${s.count}:\n${describeRule({ conditions: s.conditions })}\nTo try it, send /no, then describe that rule.`;
 }
+
+const WELCOME = "Hi, I'm TailPing.\n\nI watch new Solana pools and stablecoin prices, and ping you when your rule matches, with the numbers behind it.\n\nTo start, type a rule in your own words, for example:\nalert me to new pools with over $5k liquidity and at least 10 buyers\n\nI will test it on live data before you save it. Send /help for all commands.\n\nData by Coingecko API. Not financial advice.";
