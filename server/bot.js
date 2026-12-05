@@ -207,6 +207,7 @@ async function handle(msg) {
   aiCalls[chatId].push(now);
 
   const result = await parseRule(text);
+  if (result.busy) aiCalls[chatId].pop();
   if (result.error)
     return send(chatId, result.error + "\nSend /help to see how this works.");
 

@@ -2,7 +2,7 @@ require("dotenv").config({ quiet: true });
 const { FIELD_INFO, FIELDS, OPS } = require("./fields");
 
 // Tried in order. If one is busy or the name is wrong, the next one is used.
-const MODELS = ["gemini-3.5-flash", "gemini-flash-latest"];
+const MODELS = ["gemini-4-hydrogen", "gemini-3.5-flash", "gemini-flash-latest"];
 const urlFor = (model) =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -82,7 +82,7 @@ async function callGemini(sentence) {
           res.status,
           String(err.error?.message || "").slice(0, 100),
         );
-        if (res.status === 503 || res.status === 429) busy = true;
+        if (res.status === 503) busy = true;
       } catch (e) {
         console.log("Gemini unreachable:", model, e.message);
       }
@@ -99,6 +99,7 @@ async function parseRule(sentence) {
     return {
       error:
         "The AI helper is busy or unreachable right now. Try again in a minute.",
+      busy: true,
     };
   }
 
