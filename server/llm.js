@@ -60,19 +60,20 @@ async function callGemini(sentence) {
     generationConfig: { responseMimeType: "application/json", temperature: 0 },
   });
 
+  const bodyLow = JSON.stringify({ ...JSON.parse(body), generationConfig: { ...JSON.parse(body).generationConfig, thinkingConfig: { thinkingLevel: "low" } } });
   for (let round = 0; round < 2; round++) {
     let busy = false;
     for (const model of MODELS) {
       try {
         console.log(`Asking Gemini (${model})...`);
         const res = await fetch(urlFor(model), {
-          signal: AbortSignal.timeout(15000),
+          signal: AbortSignal.timeout(30000),
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "x-goog-api-key": process.env.GEMINI_API_KEY,
           },
-          body,
+          body: model.startsWith("gemini-4") ? bodyLow : body,
         });
         if (res.ok) return await res.json();
         const err = await res.json().catch(() => ({}));
