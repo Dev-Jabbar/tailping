@@ -80,7 +80,7 @@ Stablecoin rules fire once when the price crosses your limit, then reset after t
 | `/add <conditions>` | Advanced: write a rule in code form, for example `/add liquidity_usd>=1000 buyers_h1>=5`. Works without the AI |
 | `/yes`, `/no`       | Confirm or cancel the rule the bot just showed you                                                             |
 
-Limits: 5 rules per user, 6 conditions per rule, 300 characters per sentence, 10 AI requests per hour per chat, and at most 3 alerts per chat per minute.
+Limits: 5 rules per user, 6 conditions per rule, 300 characters per sentence, 10 AI requests per hour per chat, and at most 3 alerts per chat per check (every 60 seconds).
 
 ## How TailPing differs
 
