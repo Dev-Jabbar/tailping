@@ -30,19 +30,19 @@ The hosted bot runs on a free hosting plan. If it is ever offline, run it yourse
 
 ![Rule preview and live test](docs/screenshots/preview.png)
 
-*A rule typed in plain words. The bot shows what it understood and tests it on the 20 newest pools before saving.*
+_A rule typed in plain words. The bot shows what it understood and tests it on the 20 newest pools before saving._
 
 ![A live alert](docs/screenshots/alert.png)
 
-*A saved rule and its alerts. Each shows the real number next to your rule, a GeckoTerminal link and the Coingecko attribution.*
+_A saved rule and its alerts. Each shows the real number next to your rule, a GeckoTerminal link and the Coingecko attribution._
 
 ![A stablecoin rule](docs/screenshots/stablecoin.png)
 
-*A stablecoin rule. The bot shows the live Tether price and warns that the rule is already true.*
+_A stablecoin rule. The bot shows the live Tether price and warns that the rule is already true._
 
 ![Welcome message](docs/screenshots/welcome.png)
 
-*The welcome message a new user gets.*
+_The welcome message a new user gets._
 
 ## How it works
 
@@ -57,28 +57,28 @@ The hosted bot runs on a free hosting plan. If it is ever offline, run it yourse
 
 ### What you can filter on
 
-| Pool rules | Stablecoin rules |
-| --- | --- |
-| Liquidity right now (USD) | Tether (USDT) price (USD) |
+| Pool rules                            | Stablecoin rules            |
+| ------------------------------------- | --------------------------- |
+| Liquidity right now (USD)             | Tether (USDT) price (USD)   |
 | Trading volume in the last hour (USD) | USD Coin (USDC) price (USD) |
-| Price change in the last hour (%) | |
-| Fully diluted value (USD) | |
-| Pool age (minutes) | |
-| Buyers in the last hour | |
+| Price change in the last hour (%)     |                             |
+| Fully diluted value (USD)             |                             |
+| Pool age (minutes)                    |                             |
+| Buyers in the last hour               |                             |
 
 Stablecoin rules fire once when the price crosses your limit, then reset after the price recovers.
 
 ### Commands
 
-| Command | What it does |
-| --- | --- |
-| `/start` | Short welcome |
-| `/help` | Full list of commands |
-| `/rules` | List your rules |
-| `/delete <number>` | Remove a rule |
-| `/fields` | List what you can filter on |
+| Command             | What it does                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/start`            | Short welcome                                                                                                  |
+| `/help`             | Full list of commands                                                                                          |
+| `/rules`            | List your rules                                                                                                |
+| `/delete <number>`  | Remove a rule                                                                                                  |
+| `/fields`           | List what you can filter on                                                                                    |
 | `/add <conditions>` | Advanced: write a rule in code form, for example `/add liquidity_usd>=1000 buyers_h1>=5`. Works without the AI |
-| `/yes`, `/no` | Confirm or cancel the rule the bot just showed you |
+| `/yes`, `/no`       | Confirm or cancel the rule the bot just showed you                                                             |
 
 Limits: 5 rules per user, 6 conditions per rule, 300 characters per sentence, 10 AI requests per hour per chat, and at most 3 alerts per chat per minute.
 
@@ -97,10 +97,10 @@ It is also not based on a Long Tail Builder Kit recipe. The AI Agents recipe in 
 
 Coingecko data drives the whole product. Both calls send the API key in the `x-cg-pro-api-key` header.
 
-| Endpoint | Used for | How often |
-| --- | --- | --- |
-| `GET /api/v3/onchain/networks/solana/new_pools?include=base_token,dex` | The newest Solana pools. Liquidity, volume, price change, fully diluted value, pool age and buyer counts are read from this response. Used for the live test before saving and for the 60-second rule check. | Every 60 seconds (responses are cached for 20 seconds) |
-| `GET /api/v3/simple/price?ids=tether,usd-coin&vs_currencies=usd` | Tether and USD Coin prices for stablecoin rules and their live preview. | Once per minute, and only while someone has a stablecoin rule |
+| Endpoint                                                               | Used for                                                                                                                                                                                                     | How often                                                     |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `GET /api/v3/onchain/networks/solana/new_pools?include=base_token,dex` | The newest Solana pools. Liquidity, volume, price change, fully diluted value, pool age and buyer counts are read from this response. Used for the live test before saving and for the 60-second rule check. | Every 60 seconds (responses are cached for 20 seconds)        |
+| `GET /api/v3/simple/price?ids=tether,usd-coin&vs_currencies=usd`       | Tether and USD Coin prices for stablecoin rules and their live preview.                                                                                                                                      | Once per minute, and only while someone has a stablecoin rule |
 
 Coingecko data is attributed wherever it is shown: in `/start`, `/help`, every alert, and the bot's description in Telegram.
 
@@ -123,13 +123,13 @@ cp .env.example .env
 
 Open `.env` and fill in your own values:
 
-| Variable | What it is |
-| --- | --- |
-| `COINGECKO_API_KEY` | Your Coingecko API key |
-| `TELEGRAM_BOT_TOKEN` | The token BotFather gave you |
-| `TELEGRAM_CHAT_ID` | Your Telegram chat ID |
-| `GEMINI_API_KEY` | Your Gemini API key |
-| `RULES_FILE` | Optional. Where rules are saved. Defaults to `server/rules.json` |
+| Variable             | What it is                                                       |
+| -------------------- | ---------------------------------------------------------------- |
+| `COINGECKO_API_KEY`  | Your Coingecko API key                                           |
+| `TELEGRAM_BOT_TOKEN` | The token BotFather gave you                                     |
+| `TELEGRAM_CHAT_ID`   | Your Telegram chat ID                                            |
+| `GEMINI_API_KEY`     | Your Gemini API key                                              |
+| `RULES_FILE`         | Optional. Where rules are saved. Defaults to `server/rules.json` |
 
 Then start the bot:
 
@@ -160,12 +160,12 @@ server/
 assets/         logo
 ```
 
-## Honest limits
+## Known limits
 
-- The live test uses a small sample (the 20 newest pools), so it is a rough guide, not a forecast.
-- Strict rules fire rarely, because most brand-new pools have small liquidity.
-- Real stablecoin depegs are rare. The demo uses a threshold just under $1 so it fires right away, and that is a demo setting, not a real depeg.
-- Rules are stored in one JSON file on one server. Alert history is not stored.
-- Gemini's free tier can be busy, in which case the bot says so and `/add` still works.
+- The live test looks at the 20 newest pools only, so it is a rough guide, not a forecast.
+- Brand-new pools are mostly small, so strict rules fire rarely. The live test tells you this before you save.
+- Stablecoin depegs are rare. The demo rule ("below 0.9995") is set just under today's price so it fires at once. It is a demo setting, not a real depeg.
+- Rules are kept in a JSON file on one server, and alert history is not stored yet.
+- Gemini's free tier can be busy. If so, the bot says so, and `/add` still works without it.
 
 Data by Coingecko API. Not financial advice.
