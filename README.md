@@ -9,7 +9,7 @@
 TailPing is a Telegram bot that watches new Solana pools and stablecoin prices and pings you when a rule you wrote in plain words matches. Built for the **Long Tail** hackathon (Coingecko API x Superteam), **AI Agents** track.
 
 - Bot: [@tailping_jab_bot](https://t.me/tailping_jab_bot)
-- Demo video (up to 3 minutes): TODO: paste the YouTube, Loom or X link here
+- Demo video (up to 3 minutes): https://youtu.be/PlQdaQ4Qj4U
 - Started: 3 December 2026 (first commit), inside the build window. Everything in this repo was written during the hackathon. It is a new project, not an existing one.
 
 Data by Coingecko API. Not financial advice.
